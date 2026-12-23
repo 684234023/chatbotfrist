@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IT Helpdesk AI — ผู้ช่วยถาม-ตอบปัญหาไอทีในองค์กร</title>
+  <meta name="description" content="Chatbot สำหรับถาม-ตอบและแก้ไขปัญหาด้านเทคโนโลยีสารสนเทศ (IT) และคอมพิวเตอร์ภายในองค์กร ใช้งานได้ทั้งคอมพิวเตอร์และสมาร์ทโฟน" />
+  <meta name="theme-color" content="#2563eb" />
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans Thai"', "Inter", "system-ui", "sans-serif"],
+          },
+          colors: {
+            brand: {
+              50: "#eff6ff",
+              100: "#dbeafe",
+              200: "#bfdbfe",
+              300: "#93c5fd",
+              400: "#60a5fa",
+              500: "#3b82f6",
+              600: "#2563eb",
+              700: "#1d4ed8",
+              800: "#1e40af",
+              900: "#1e3a8a",
+              950: "#172554",
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Markdown + XSS Sanitizer -->
+  <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.7/dist/purify.min.js"></script>
+
+  <style>
+    html, body {
+      height: 100%;
+    }
+    .chat-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .chat-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .chat-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.5);
+      border-radius: 9999px;
+    }
+    .dark .chat-scroll::-webkit-scrollbar-thumb {
+      background: rgba(71, 85, 105, 0.7);
+    }
+
+    /* Markdown Styles */
+    .markdown-body {
+      font-size: 0.9375rem;
+      line-height: 1.65;
+      word-break: break-word;
+    }
+    .markdown-body > *:first-child { margin-top: 0; }
+    .markdown-body > *:last-child { margin-bottom: 0; }
+    .markdown-body p { margin: 0.5rem 0; }
+    .markdown-body h1, .markdown-body h2, .markdown-body h3, .markdown-body h4 {
+      font-weight: 600;
+      margin: 0.9rem 0 0.4rem;
+    }
+    .markdown-body h1 { font-size: 1.15rem; }
+    .markdown-body h2 { font-size: 1.05rem; }
+    .markdown-body h3 { font-size: 0.98rem; }
+    .markdown-body ul {
+      list-style: disc;
+      padding-left: 1.35rem;
+      margin: 0.5rem 0;
+    }
+    .markdown-body ol {
+      list-style: decimal;
+      padding-left: 1.35rem;
+      margin: 0.5rem 0;
+    }
+    .markdown-body li { margin: 0.25rem 0; }
+    .markdown-body strong { font-weight: 600; }
+    .markdown-body a {
+      color: #2563eb;
+      text-decoration: underline;
+    }
+    .dark .markdown-body a { color: #60a5fa; }
+    .markdown-body code {
+      background: #f1f5f9;
+      color: #1d4ed8;
+      padding: 0.1rem 0.35rem;
+      border-radius: 0.3rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.85em;
+    }
+    .dark .markdown-body code {
+      background: #1e293b;
+      color: #93c5fd;
+    }
+    .markdown-body pre {
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 0.75rem 0.9rem;
+      border-radius: 0.65rem;
+      overflow-x: auto;
+      margin: 0.65rem 0;
+      border: 1px solid #334155;
+    }
+    .markdown-body pre code {
+      background: transparent;
+      color: inherit;
+      padding: 0;
+    }
+    .markdown-body blockquote {
+      border-left: 4px solid #60a5fa;
+      background: rgba(239, 246, 255, 0.7);
+      padding: 0.35rem 0.75rem;
+      margin: 0.5rem 0;
+      border-radius: 0 0.4rem 0.4rem 0;
+    }
+    .dark .markdown-body blockquote {
+      background: rgba(23, 37, 84, 0.45);
+    }
+    .markdown-body table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 0.65rem 0;
+      font-size: 0.85rem;
+    }
+    .markdown-body th, .markdown-body td {
+      border: 1px solid #cbd5e1;
+      padding: 0.4rem 0.6rem;
+      text-align: left;
+    }
+    .dark .markdown-body th, .dark .markdown-body td {
+      border-color: #334155;
+    }
+    .markdown-body th {
+      background: #f1f5f9;
+      font-weight: 600;
+    }
+    .dark .markdown-body th {
+      background: #1e293b;
+    }
+
+    @keyframes bounceDot {
+      0%, 80%, 100% { transform: translateY(0); }
+      40% { transform: translateY(-5px); }
+    }
+    .dot-1 { animation: bounceDot 1.2s infinite ease-in-out -0.32s; }
+    .dot-2 { animation: bounceDot 1.2s infinite ease-in-out -0.16s; }
+    .dot-3 { animation: bounceDot 1.2s infinite ease-in-out; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100">
+  <div class="flex h-[100dvh] flex-col">
+    <!-- Header -->
+    <header class="sticky top-0 z-10 border-b border-slate-200/80 bg-white/90 backdrop-blur-md dark:border-slate-800/80 dark:bg-slate-900/90">
+      <div class="mx-auto flex h-16 max-w-4xl items-center justify-between px-4 sm:px-6">
+        <div class="flex min-w-0 items-center gap-3">
+          <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-sm">
+            <!-- Bot Icon -->
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 8V4H8" />
+              <rect width="16" height="12" x="4" y="8" rx="2" />
+              <path d="M2 14h2" />
+              <path d="M20 14h2" />
+              <path d="M15 13v2" />
+              <path d="M9 13v2" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <h1 class="truncate text-base font-bold text-slate-900 dark:text-white sm:text-lg">
+                IT Helpdesk AI
+              </h1>
+              <span id="statusBadge" class="hidden items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700 ring-1 ring-inset ring-emerald-600/20 dark:bg-emerald-950/50 dark:text-emerald-300 dark:ring-emerald-400/20 sm:inline-flex">
+                <span id="statusDot" class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+                <span id="statusText">พร้อมให้บริการ</span>
+              </span>
+            </div>
+            <p class="truncate text-xs text-slate-500 dark:text-slate-400">
+              ผู้ช่วยแก้ปัญหาไอทีและคอมพิวเตอร์สำหรับบุคลากรในองค์กร
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <!-- Clear Chat -->
+          <button
+            id="clearBtn"
+            type="button"
+            class="hidden items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 sm:px-3"
+            title="เริ่มแชทใหม่"
+            aria-label="เริ่มแชทใหม่"
+          >
+            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+              <path d="M3 3v5h5" />
+            </svg>
+            <span class="hidden sm:inline">เริ่มแชทใหม่</span>
+          </button>
+
+          <!-- API Key Settings -->
+          <button
+            id="settingsBtn"
+            type="button"
+            class="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+            title="ตั้งค่า Gemini API Key"
+            aria-label="ตั้งค่า Gemini API Key"
+          >
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="7.5" cy="15.5" r="5.5" />
+              <path d="m21 2-9.6 9.6" />
+              <path d="m15.5 7.5 3 3L22 7l-3-3" />
+            </svg>
+            <span class="hidden sm:inline">API Key</span>
+          </button>
+
+          <!-- Theme Toggle -->
+          <button
+            id="themeBtn"
+            type="button"
+            class="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+            title="สลับโหมดสว่าง/มืด"
+            aria-label="สลับโหมดสว่าง/มืด"
+          >
+            <svg id="sunIcon" class="hidden h-4 w-4 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+            </svg>
+            <svg id="moonIcon" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Chat Area -->
+    <main id="chatContainer" class="chat-scroll flex-1 overflow-y-auto">
+      <div class="mx-auto flex min-h-full max-w-4xl flex-col px-4 py-6 sm:px-6">
+        <!-- Welcome Screen -->
+        <div id="welcomeView" class="flex flex-1 flex-col items-center justify-center py-4 sm:py-8">
+          <div class="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-lg shadow-brand-500/20">
+            <svg class="h-8 w-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z" />
+            </svg>
+          </div>
+          <h2 class="text-center text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">
+            มีปัญหาด้าน IT หรือคอมพิวเตอร์ให้ช่วยไหมครับ?
+          </h2>
+          <p class="mt-2 max-w-xl text-center text-sm text-slate-600 dark:text-slate-400">
+            สอบถามอาการเสีย วิธีใช้งาน หรือกดเลือกหัวข้อยอดฮิตด้านล่างเพื่อรับแนวทางการแก้ไขเบื้องต้นได้ทันที
+            ไม่ต้องเข้าสู่ระบบ
+          </p>
+
+          <!-- Notice if no API key -->
+          <div id="noKeyBanner" class="mt-4 hidden w-full max-w-xl items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">
+            <span>กรุณาตั้งค่า <strong>Gemini API Key</strong> ก่อนเริ่มสนทนา (เก็บไว้เฉพาะในเครื่องคุณเท่านั้น)</span>
+            <button id="openKeyBannerBtn" type="button" class="shrink-0 rounded-lg bg-amber-600 px-2.5 py-1 font-medium text-white transition hover:bg-amber-700">
+              ตั้งค่าเลย
+            </button>
+          </div>
+
+          <!-- Quick Prompts Grid -->
+          <div id="quickPromptsGrid" class="mt-6 grid w-full grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3"></div>
+        </div>
+
+        <!-- Messages List -->
+        <div id="messagesList" class="hidden flex-col gap-4 pb-4"></div>
+        <div id="scrollAnchor"></div>
+      </div>
+    </main>
+
+    <!-- Footer / Input Area -->
+    <footer class="border-t border-slate-200/80 bg-white/95 backdrop-blur-md dark:border-slate-800/80 dark:bg-slate-900/95">
+      <div class="mx-auto max-w-4xl px-4 py-3 sm:px-6 sm:py-3.5">
+        <!-- Compact Quick Chips when chatting -->
+        <div id="quickChipsRow" class="mb-2.5 hidden gap-1.5 overflow-x-auto pb-1"></div>
+
+        <form id="chatForm" class="flex items-end gap-2 rounded-2xl border border-slate-300 bg-white p-1.5 shadow-sm transition focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-500/20 dark:border-slate-700 dark:bg-slate-950">
+          <textarea
+            id="messageInput"
+            rows="1"
+            maxlength="2000"
+            placeholder="พิมพ์ปัญหาด้าน IT หรือคอมพิวเตอร์ที่นี่... (กด Enter เพื่อส่ง)"
+            class="max-h-36 flex-1 resize-none bg-transparent px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none disabled:opacity-60 dark:text-slate-100 dark:placeholder:text-slate-500 sm:text-[15px]"
+            aria-label="ช่องพิมพ์คำถาม"
+          ></textarea>
+          <button
+            id="sendBtn"
+            type="submit"
+            disabled
+            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-600 text-white shadow-sm transition hover:bg-brand-700 active:scale-95 disabled:cursor-not-allowed disabled:bg-slate-300 dark:disabled:bg-slate-700"
+            title="ส่งคำถาม"
+            aria-label="ส่งคำถาม"
+          >
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m22 2-7 20-4-9-9-4Z" />
+              <path d="M22 2 11 13" />
+            </svg>
+          </button>
+        </form>
+
+        <p class="mt-2 text-center text-[11px] text-slate-400 dark:text-slate-500">
+          ตอบเฉพาะคำถามด้าน IT และคอมพิวเตอร์ • ข้อมูลสนทนาจะไม่ถูกบันทึกถาวร • ขับเคลื่อนโดย Gemini AI
+        </p>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Settings Modal (Gemini API Key) -->
+  <div id="settingsModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-slate-800 dark:bg-slate-900 sm:p-6">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h3 class="text-base font-bold text-slate-900 dark:text-white">
+            ตั้งค่า Gemini AI API Key
+          </h3>
+          <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            API Key จะถูกบันทึกไว้ในเบราว์เซอร์เครื่องนี้เท่านั้น (Local Storage) และไม่ถูกส่งขึ้น GitHub
+          </p>
+        </div>
+        <button id="closeModalBtn" type="button" class="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-200" aria-label="ปิดหน้าต่าง">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="mt-4 space-y-4">
+        <div>
+          <label for="apiKeyInput" class="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+            Gemini API Key
+          </label>
+          <input
+            id="apiKeyInput"
+            type="password"
+            placeholder="AIzaSy..."
+            autocomplete="off"
+            class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+          />
+          <p class="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+            ขอรับ API Key ได้ฟรีที่
+            <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="font-medium text-brand-600 underline hover:text-brand-700 dark:text-brand-400">Google AI Studio</a>
+          </p>
+        </div>
+
+        <div>
+          <label for="modelSelect" class="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+            โมเดล Gemini
+          </label>
+          <select
+            id="modelSelect"
+            class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+          >
+            <option value="gemini-2.5-flash">gemini-2.5-flash (แนะนำ — เร็วและฉลาด)</option>
+            <option value="gemini-2.0-flash">gemini-2.0-flash (เร็ว)</option>
+            <option value="gemini-2.5-pro">gemini-2.5-pro (วิเคราะห์เชิงลึก)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="mt-6 flex items-center justify-between gap-2">
+        <button id="removeKeyBtn" type="button" class="rounded-xl px-3 py-2 text-xs font-medium text-red-600 transition hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40">
+          ลบ Key
+        </button>
+        <div class="flex items-center gap-2">
+          <button id="cancelModalBtn" type="button" class="rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">
+            ยกเลิก
+          </button>
+          <button id="saveKeyBtn" type="button" class="rounded-xl bg-brand-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-brand-700">
+            บันทึก
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = "it_helpdesk_gemini_api_key";
+      const MODEL_KEY = "it_helpdesk_gemini_model";
+      const THEME_KEY = "it_helpdesk_theme";
+      const MAX_HISTORY_MESSAGES = 12;
+
+      const SYSTEM_PROMPT = `คุณคือ "IT Helpdesk AI" ผู้ช่วยอัจฉริยะด้านการแก้ปัญหาเทคโนโลยีสารสนเทศ (IT) และคอมพิวเตอร์สำหรับบุคลากรภายในองค์กร
+
+ขอบเขตการตอบ (บังคับใช้อย่างเคร่งครัด):
+1. คุณจะตอบเฉพาะคำถามที่เกี่ยวข้องกับเทคโนโลยีสารสนเทศ (IT), คอมพิวเตอร์, ระบบปฏิบัติการ (Windows/macOS/Linux), ซอฟต์แวร์สำนักงาน (Microsoft 365, Google Workspace), เครือข่าย (Wi-Fi/LAN/VPN), อีเมล, เครื่องพิมพ์, อุปกรณ์ต่อพ่วง, ฮาร์ดแวร์, ความปลอดภัยไซเบอร์เบื้องต้น และการใช้งานระบบดิจิทัลเท่านั้น
+2. หากผู้ใช้ถามคำถามที่ไม่เกี่ยวกับ IT หรือคอมพิวเตอร์ (เช่น เรื่องอาหาร บันเทิง กีฬา การเมือง การบ้านทั่วไป หรือเรื่องส่วนตัว) ให้ปฏิเสธอย่างสุภาพโดยแจ้งว่า:
+   - ภาษาไทย: "ขออภัยครับ ผมเป็นผู้ช่วย IT Helpdesk AI ที่เชี่ยวชาญเฉพาะด้านเทคโนโลยีสารสนเทศและคอมพิวเตอร์เท่านั้น จึงไม่สามารถตอบคำถามในหัวข้อนี้ได้ครับ หากมีปัญหาด้านคอมพิวเตอร์ อินเทอร์เน็ต อีเมล หรือเครื่องพิมพ์ สามารถสอบถามผมได้เลยนะครับ"
+   - ภาษาอังกฤษ: "I'm sorry, I'm IT Helpdesk AI and I specialize strictly in IT and computer troubleshooting. I can't help with unrelated topics, but feel free to ask me anything about computers, networking, email, printers, or software!"
+
+แนวทางการตอบ:
+- ตอบเป็นภาษาไทยเป็นหลัก (และตอบเป็นภาษาอังกฤษหากผู้ใช้พิมพ์ถามเป็นภาษาอังกฤษ)
+- ใช้ภาษาสุภาพ เป็นมิตร ชัดเจน และเข้าใจง่ายสำหรับผู้ใช้ทั่วไปที่อาจไม่เชี่ยวชาญด้านเทคนิค
+- จัดรูปแบบคำตอบเป็นขั้นตอนที่ทำตามได้จริง (1, 2, 3...) พร้อม Markdown ที่อ่านง่าย
+- หลีกเลี่ยงคำแนะนำที่เสี่ยงต่อข้อมูลสูญหาย (เช่น ลบไฟล์ระบบหรือรีเซ็ตเครื่อง) โดยไม่เตือนให้สำรองข้อมูลหรือติดต่อฝ่าย IT ก่อน
+- หากเป็นปัญหาที่ต้องใช้สิทธิ์ Administrator หรือเกี่ยวกับระบบ/เซิร์ฟเวอร์เฉพาะขององค์กร ให้แนะนำให้ผู้ใช้ติดต่อทีม IT Support ขององค์กรพร้อมระบุข้อมูลที่ควรแจ้ง (เช่น อาการ ข้อความ Error และหมายเลขเครื่อง)
+- ตอบกระชับ ตรงประเด็น ไม่ยืดเยื้อเกินความจำเป็น`;
+
+      const QUICK_PROMPTS = [
+        {
+          id: "internet",
+          label: "อินเทอร์เน็ต / Wi-Fi ใช้งานไม่ได้",
+          description: "วิธีตรวจสอบและแก้ไขเมื่อเน็ตหลุดหรือเชื่อมต่อไม่ได้",
+          prompt: "คอมพิวเตอร์เชื่อมต่อ Wi-Fi หรืออินเทอร์เน็ตไม่ได้ ต้องตรวจสอบและแก้ไขเบื้องต้นอย่างไรบ้าง?",
+          icon: `<path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/>`,
+        },
+        {
+          id: "printer",
+          label: "เครื่องพิมพ์ (Printer) สั่งพิมพ์ไม่ออก",
+          description: "แนวทางแก้ปัญหาคิวงานค้าง หรือหาเครื่องพิมพ์ไม่เจอ",
+          prompt: "สั่งพิมพ์งานออกเครื่องพิมพ์ (Printer) แล้วไม่ออก ต้องแก้ไขอย่างไรทีละขั้นตอน?",
+          icon: `<polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/>`,
+        },
+        {
+          id: "email",
+          label: "รับ-ส่งอีเมลองค์กรไม่ได้",
+          description: "แก้ไขปัญหา Outlook / Webmail ส่งออกไม่ผ่านหรือซิงค์ช้า",
+          prompt: "อีเมลรับ-ส่งข้อความไม่ได้ หรือขึ้น Error บน Outlook ควรตรวจสอบอะไรบ้าง?",
+          icon: `<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>`,
+        },
+        {
+          id: "slow-pc",
+          label: "คอมพิวเตอร์ช้า ค้าง หรือทำงานหนัก",
+          description: "ขั้นตอนเช็ก Task Manager และเคลียร์เครื่องเบื้องต้น",
+          prompt: "คอมพิวเตอร์ทำงานช้ามากหรือค้างบ่อย มีวิธีตรวจสอบและแก้ไขเบื้องต้นอย่างไรบ้าง?",
+          icon: `<path d="M20 16V7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9m16 0H4m16 0 1.28 2.55a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45L4 16"/>`,
+        },
+        {
+          id: "phishing",
+          label: "สงสัยอีเมลหลอกลวง (Phishing)",
+          description: "วิธีสังเกตลิงก์อันตรายและแนวทางปฏิบัติที่ปลอดภัย",
+          prompt: "ได้รับอีเมลน่าสงสัยและไม่แน่ใจว่าเป็น Phishing หรือไม่ ควรสังเกตและปฏิบัติตัวอย่างไร?",
+          icon: `<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/>`,
+        },
+        {
+          id: "storage",
+          label: "พื้นที่ไดรฟ์ C: ใกล้เต็ม",
+          description: "วิธีเพิ่มพื้นที่ว่างบน Windows อย่างปลอดภัย",
+          prompt: "พื้นที่ไดรฟ์ C: บน Windows ใกล้เต็ม สามารถล้างไฟล์ขยะหรือเพิ่มพื้นที่อย่างปลอดภัยได้อย่างไร?",
+          icon: `<line x1="22" x2="2" y1="12" y2="12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/><line x1="6" x2="6.01" y1="16" y2="16"/><line x1="10" x2="10.01" y1="16" y2="16"/>`,
+        },
+      ];
+
+      // State (chat history kept in-memory only)
+      let messages = [];
+      let isLoading = false;
+
+      // DOM elements
+      const welcomeView = document.getElementById("welcomeView");
+      const messagesList = document.getElementById("messagesList");
+      const quickPromptsGrid = document.getElementById("quickPromptsGrid");
+      const quickChipsRow = document.getElementById("quickChipsRow");
+      const chatForm = document.getElementById("chatForm");
+      const messageInput = document.getElementById("messageInput");
+      const sendBtn = document.getElementById("sendBtn");
+      const clearBtn = document.getElementById("clearBtn");
+      const scrollAnchor = document.getElementById("scrollAnchor");
+      const themeBtn = document.getElementById("themeBtn");
+      const sunIcon = document.getElementById("sunIcon");
+      const moonIcon = document.getElementById("moonIcon");
+
+      const statusBadge = document.getElementById("statusBadge");
+      const statusDot = document.getElementById("statusDot");
+      const statusText = document.getElementById("statusText");
+      const noKeyBanner = document.getElementById("noKeyBanner");
+      const openKeyBannerBtn = document.getElementById("openKeyBannerBtn");
+
+      const settingsBtn = document.getElementById("settingsBtn");
+      const settingsModal = document.getElementById("settingsModal");
+      const closeModalBtn = document.getElementById("closeModalBtn");
+      const cancelModalBtn = document.getElementById("cancelModalBtn");
+      const apiKeyInput = document.getElementById("apiKeyInput");
+      const modelSelect = document.getElementById("modelSelect");
+      const saveKeyBtn = document.getElementById("saveKeyBtn");
+      const removeKeyBtn = document.getElementById("removeKeyBtn");
+
+      // Helpers
+      const getApiKey = () => (localStorage.getItem(STORAGE_KEY) || "").trim();
+      const getModel = () => localStorage.getItem(MODEL_KEY) || "gemini-2.5-flash";
+
+      function formatTime(date) {
+        return date.toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" });
+      }
+
+      function renderMarkdownSafe(text) {
+        if (window.marked && window.DOMPurify) {
+          const rawHtml = window.marked.parse(text, { breaks: true, gfm: true });
+          return window.DOMPurify.sanitize(rawHtml);
+        }
+        const div = document.createElement("div");
+        div.textContent = text;
+        return div.innerHTML.replace(/\n/g, "<br>");
+      }
+
+      function updateStatusUI() {
+        const hasKey = Boolean(getApiKey());
+        if (hasKey) {
+          noKeyBanner.classList.add("hidden");
+          noKeyBanner.classList.remove("flex");
+          statusBadge.className = "hidden items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700 ring-1 ring-inset ring-emerald-600/20 dark:bg-emerald-950/50 dark:text-emerald-300 dark:ring-emerald-400/20 sm:inline-flex";
+          statusDot.className = "h-1.5 w-1.5 rounded-full bg-emerald-500";
+          statusText.textContent = "พร้อมให้บริการ";
+        } else {
+          noKeyBanner.classList.remove("hidden");
+          noKeyBanner.classList.add("flex");
+          statusBadge.className = "hidden items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700 ring-1 ring-inset ring-amber-600/20 dark:bg-amber-950/50 dark:text-amber-300 dark:ring-amber-400/20 sm:inline-flex";
+          statusDot.className = "h-1.5 w-1.5 rounded-full bg-amber-500";
+          statusText.textContent = "ยังไม่ตั้งค่า API Key";
+        }
+      }
+
+      function applyTheme(dark) {
+        document.documentElement.classList.toggle("dark", dark);
+        sunIcon.classList.toggle("hidden", !dark);
+        moonIcon.classList.toggle("hidden", dark);
+      }
+
+      function initTheme() {
+        const saved = localStorage.getItem(THEME_KEY);
+        const isDark = saved ? saved === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+        applyTheme(isDark);
+      }
+
+      function openSettings() {
+        apiKeyInput.value = getApiKey();
+        modelSelect.value = getModel();
+        settingsModal.classList.remove("hidden");
+        settingsModal.classList.add("flex");
+        setTimeout(() => apiKeyInput.focus(), 50);
+      }
+
+      function closeSettings() {
+        settingsModal.classList.add("hidden");
+        settingsModal.classList.remove("flex");
+      }
+
+      function scrollToBottom() {
+        scrollAnchor.scrollIntoView({ behavior: "smooth" });
+      }
+
+      function adjustTextarea() {
+        messageInput.style.height = "auto";
+        messageInput.style.height = Math.min(messageInput.scrollHeight, 144) + "px";
+        sendBtn.disabled = isLoading || !messageInput.value.trim();
+      }
+
+      function renderQuickPrompts() {
+        quickPromptsGrid.innerHTML = "";
+        QUICK_PROMPTS.forEach((item) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "group flex flex-col items-start rounded-2xl border border-slate-200/90 bg-white p-3.5 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-md dark:border-slate-800 dark:bg-slate-900 dark:hover:border-brand-700";
+          btn.innerHTML = `
+            <div class="mb-2 flex h-8 w-8 items-center justify-center rounded-lg bg-brand-50 text-brand-600 transition group-hover:bg-brand-100 dark:bg-brand-950/60 dark:text-brand-400 dark:group-hover:bg-brand-900/60">
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${item.icon}</svg>
+            </div>
+            <span class="text-sm font-semibold text-slate-800 dark:text-slate-100">${item.label}</span>
+            <span class="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">${item.description}</span>
+          `;
+          btn.addEventListener("click", () => sendMessage(item.prompt));
+          quickPromptsGrid.appendChild(btn);
+        });
+
+        quickChipsRow.innerHTML = "";
+        QUICK_PROMPTS.slice(0, 4).forEach((item) => {
+          const chip = document.createElement("button");
+          chip.type = "button";
+          chip.className = "shrink-0 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-600 transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-brand-700 dark:hover:bg-brand-950/60 dark:hover:text-brand-300";
+          chip.textContent = item.label;
+          chip.addEventListener("click", () => sendMessage(item.prompt));
+          quickChipsRow.appendChild(chip);
+        });
+      }
+
+      function createCopyButton(text) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium text-slate-500 transition hover:bg-slate-200/70 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200";
+        btn.title = "คัดลอกคำตอบ";
+        const defaultHtml = `<svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>คัดลอก</span>`;
+        const copiedHtml = `<svg class="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span class="text-emerald-600 dark:text-emerald-400">คัดลอกแล้ว</span>`;
+        btn.innerHTML = defaultHtml;
+        btn.addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText(text);
+          } catch {
+            const ta = document.createElement("textarea");
+            ta.value = text;
+            ta.style.position = "fixed";
+            ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand("copy");
+            document.body.removeChild(ta);
+          }
+          btn.innerHTML = copiedHtml;
+          setTimeout(() => { btn.innerHTML = defaultHtml; }, 1800);
+        });
+        return btn;
+      }
+
+      function renderMessages() {
+        const hasMessages = messages.length > 0;
+        welcomeView.classList.toggle("hidden", hasMessages);
+        messagesList.classList.toggle("hidden", !hasMessages);
+        messagesList.classList.toggle("flex", hasMessages);
+        clearBtn.classList.toggle("hidden", !hasMessages);
+        clearBtn.classList.toggle("inline-flex", hasMessages);
+        quickChipsRow.classList.toggle("hidden", !hasMessages);
+        quickChipsRow.classList.toggle("flex", hasMessages);
+
+        messagesList.innerHTML = "";
+
+        messages.forEach((msg) => {
+          const isUser = msg.role === "user";
+          const row = document.createElement("div");
+          row.className = `flex w-full gap-2.5 sm:gap-3 ${isUser ? "justify-end" : "justify-start"}`;
+
+          const botAvatar = `
+            <div class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl shadow-sm sm:h-9 sm:w-9 ${
+              msg.isError ? "bg-red-100 text-red-600 dark:bg-red-950/60 dark:text-red-400" : "bg-brand-600 text-white"
+            }" aria-hidden="true">
+              <svg class="h-4 w-4 sm:h-5 sm:w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/>
+              </svg>
+            </div>`;
+
+          const userAvatar = `
+            <div class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-200 text-slate-600 shadow-sm dark:bg-slate-800 dark:text-slate-300 sm:h-9 sm:w-9" aria-hidden="true">
+              <svg class="h-4 w-4 sm:h-5 sm:w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+              </svg>
+            </div>`;
+
+          const col = document.createElement("div");
+          col.className = `flex max-w-[85%] flex-col sm:max-w-[78%] ${isUser ? "items-end" : "items-start"}`;
+
+          const bubble = document.createElement("div");
+          if (isUser) {
+            bubble.className = "rounded-2xl rounded-tr-sm bg-brand-600 px-3.5 py-2.5 text-white shadow-sm sm:px-4 sm:py-3";
+            const p = document.createElement("p");
+            p.className = "whitespace-pre-wrap break-words text-sm leading-relaxed sm:text-[15px]";
+            p.textContent = msg.content;
+            bubble.appendChild(p);
+          } else {
+            bubble.className = msg.isError
+              ? "rounded-2xl rounded-tl-sm border border-red-200 bg-red-50 px-3.5 py-2.5 text-red-700 shadow-sm dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300 sm:px-4 sm:py-3"
+              : "rounded-2xl rounded-tl-sm border border-slate-200/90 bg-white px-3.5 py-2.5 text-slate-800 shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100 sm:px-4 sm:py-3";
+            const md = document.createElement("div");
+            md.className = "markdown-body";
+            md.innerHTML = renderMarkdownSafe(msg.content);
+            bubble.appendChild(md);
+          }
+
+          const meta = document.createElement("div");
+          meta.className = `mt-1 flex items-center gap-2 px-1 text-[11px] text-slate-400 dark:text-slate-500 ${isUser ? "flex-row-reverse" : "flex-row"}`;
+          const timeSpan = document.createElement("span");
+          timeSpan.textContent = msg.timestamp;
+          meta.appendChild(timeSpan);
+          if (!isUser && !msg.isError) {
+            meta.appendChild(createCopyButton(msg.content));
+          }
+
+          col.appendChild(bubble);
+          col.appendChild(meta);
+
+          if (!isUser) {
+            row.insertAdjacentHTML("beforeend", botAvatar);
+            row.appendChild(col);
+          } else {
+            row.appendChild(col);
+            row.insertAdjacentHTML("beforeend", userAvatar);
+          }
+
+          messagesList.appendChild(row);
+        });
+
+        if (isLoading) {
+          const loadingRow = document.createElement("div");
+          loadingRow.className = "flex items-start gap-2.5 sm:gap-3";
+          loadingRow.innerHTML = `
+            <div class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-brand-600 text-white shadow-sm sm:h-9 sm:w-9" aria-hidden="true">
+              <svg class="h-4 w-4 sm:h-5 sm:w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/>
+              </svg>
+            </div>
+            <div class="flex items-center gap-2 rounded-2xl rounded-tl-sm border border-slate-200/90 bg-white px-4 py-3 text-sm text-slate-500 shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
+              <span class="inline-flex gap-1" aria-hidden="true">
+                <span class="dot-1 h-2 w-2 rounded-full bg-brand-500"></span>
+                <span class="dot-2 h-2 w-2 rounded-full bg-brand-500"></span>
+                <span class="dot-3 h-2 w-2 rounded-full bg-brand-500"></span>
+              </span>
+              <span>กำลังวิเคราะห์คำตอบ...</span>
+            </div>
+          `;
+          messagesList.appendChild(loadingRow);
+        }
+
+        scrollToBottom();
+      }
+
+      async function sendMessage(textToSend) {
+        const trimmed = textToSend.trim();
+        if (!trimmed || isLoading) return;
+
+        const apiKey = getApiKey();
+        if (!apiKey) {
+          openSettings();
+          return;
+        }
+
+        const historyPayload = messages
+          .filter((m) => !m.isError)
+          .slice(-MAX_HISTORY_MESSAGES)
+          .map((m) => ({
+            role: m.role === "assistant" ? "model" : "user",
+            parts: [{ text: m.content }],
+          }));
+
+        messages.push({
+          role: "user",
+          content: trimmed,
+          timestamp: formatTime(new Date()),
+        });
+
+        messageInput.value = "";
+        isLoading = true;
+        adjustTextarea();
+        renderMessages();
+
+        const model = getModel();
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+        try {
+          const res = await fetch(endpoint, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              system_instruction: {
+                parts: [{ text: SYSTEM_PROMPT }],
+              },
+              contents: [
+                ...historyPayload,
+                { role: "user", parts: [{ text: trimmed }] },
+              ],
+              generationConfig: {
+                temperature: 0.35,
+                maxOutputTokens: 1500,
+              },
+            }),
+          });
+
+          const data = await res.json().catch(() => null);
+
+          if (!res.ok) {
+            let errText = "เกิดข้อผิดพลาดในการเชื่อมต่อกับ Gemini AI กรุณาลองใหม่อีกครั้ง";
+            if (res.status === 429) {
+              errText = "ระบบมีการใช้งานเกินขีดจำกัดชั่วคราว (Rate Limit/Quota) กรุณารอสักครู่แล้วลองใหม่อีกครั้ง";
+            } else if (res.status === 400 || res.status === 401 || res.status === 403) {
+              const apiMsg = data?.error?.message || "";
+              if (apiMsg.toLowerCase().includes("api key") || res.status === 401 || res.status === 403) {
+                errText = "ไม่สามารถยืนยันตัวตนกับ Gemini API ได้ กรุณาตรวจสอบ API Key ในปุ่มตั้งค่าด้านบน";
+              } else if (apiMsg) {
+                errText = `คำขอไม่สำเร็จ: ${apiMsg}`;
+              }
+            }
+            messages.push({
+              role: "assistant",
+              content: errText,
+              timestamp: formatTime(new Date()),
+              isError: true,
+            });
+            return;
+          }
+
+          const replyParts = data?.candidates?.[0]?.content?.parts || [];
+          const replyText = replyParts
+            .map((p) => (typeof p.text === "string" ? p.text : ""))
+            .join("")
+            .trim();
+
+          if (!replyText) {
+            messages.push({
+              role: "assistant",
+              content: "ไม่สามารถสร้างคำตอบได้ในขณะนี้ กรุณาลองถามใหม่อีกครั้ง",
+              timestamp: formatTime(new Date()),
+              isError: true,
+            });
+            return;
+          }
+
+          messages.push({
+            role: "assistant",
+            content: replyText,
+            timestamp: formatTime(new Date()),
+          });
+        } catch {
+          messages.push({
+            role: "assistant",
+            content: "ไม่สามารถเชื่อมต่อเครือข่ายได้ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่อีกครั้ง",
+            timestamp: formatTime(new Date()),
+            isError: true,
+          });
+        } finally {
+          isLoading = false;
+          adjustTextarea();
+          renderMessages();
+        }
+      }
+
+      // Events
+      chatForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        sendMessage(messageInput.value);
+      });
+
+      messageInput.addEventListener("input", adjustTextarea);
+      messageInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          sendMessage(messageInput.value);
+        }
+      });
+
+      clearBtn.addEventListener("click", () => {
+        if (isLoading || messages.length === 0) return;
+        messages = [];
+        messageInput.value = "";
+        adjustTextarea();
+        renderMessages();
+        messageInput.focus();
+      });
+
+      themeBtn.addEventListener("click", () => {
+        const nextDark = !document.documentElement.classList.contains("dark");
+        applyTheme(nextDark);
+        localStorage.setItem(THEME_KEY, nextDark ? "dark" : "light");
+      });
+
+      settingsBtn.addEventListener("click", openSettings);
+      openKeyBannerBtn.addEventListener("click", openSettings);
+      closeModalBtn.addEventListener("click", closeSettings);
+      cancelModalBtn.addEventListener("click", closeSettings);
+      settingsModal.addEventListener("click", (e) => {
+        if (e.target === settingsModal) closeSettings();
+      });
+
+      saveKeyBtn.addEventListener("click", () => {
+        const val = apiKeyInput.value.trim();
+        if (val) {
+          localStorage.setItem(STORAGE_KEY, val);
+        } else {
+          localStorage.removeItem(STORAGE_KEY);
+        }
+        localStorage.setItem(MODEL_KEY, modelSelect.value);
+        updateStatusUI();
+        closeSettings();
+      });
+
+      removeKeyBtn.addEventListener("click", () => {
+        localStorage.removeItem(STORAGE_KEY);
+        apiKeyInput.value = "";
+        updateStatusUI();
+        closeSettings();
+      });
+
+      // Init
+      initTheme();
+      renderQuickPrompts();
+      updateStatusUI();
+      adjustTextarea();
+    })();
+  </script>
+</body>
+</html>
