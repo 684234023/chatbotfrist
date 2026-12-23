@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>IT Helpdesk AI — ผู้ช่วยถาม-ตอบปัญหาไอทีในองค์กร</title>
+  <title>Supawade — ผู้ช่วยถาม-ตอบปัญหาไอทีในองค์กร</title>
   <meta name="description" content="Chatbot สำหรับถาม-ตอบและแก้ไขปัญหาด้านเทคโนโลยีสารสนเทศ (IT) และคอมพิวเตอร์ภายในองค์กร ใช้งานได้ทั้งคอมพิวเตอร์และสมาร์ทโฟน" />
   <meta name="theme-color" content="#2563eb" />
 
@@ -184,7 +184,7 @@
           <div class="min-w-0">
             <div class="flex items-center gap-2">
               <h1 class="truncate text-base font-bold text-slate-900 dark:text-white sm:text-lg">
-                IT Helpdesk AI
+                Supawade
               </h1>
               <span id="statusBadge" class="hidden items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700 ring-1 ring-inset ring-emerald-600/20 dark:bg-emerald-950/50 dark:text-emerald-300 dark:ring-emerald-400/20 sm:inline-flex">
                 <span id="statusDot" class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
@@ -403,13 +403,13 @@
       const THEME_KEY = "it_helpdesk_theme";
       const MAX_HISTORY_MESSAGES = 12;
 
-      const SYSTEM_PROMPT = `คุณคือ "IT Helpdesk AI" ผู้ช่วยอัจฉริยะด้านการแก้ปัญหาเทคโนโลยีสารสนเทศ (IT) และคอมพิวเตอร์สำหรับบุคลากรภายในองค์กร
+      const SYSTEM_PROMPT = `คุณคือ "Supawade" ผู้ช่วยอัจฉริยะด้านการแก้ปัญหาเทคโนโลยีสารสนเทศ (IT) และคอมพิวเตอร์สำหรับบุคลากรภายในองค์กร
 
 ขอบเขตการตอบ (บังคับใช้อย่างเคร่งครัด):
 1. คุณจะตอบเฉพาะคำถามที่เกี่ยวข้องกับเทคโนโลยีสารสนเทศ (IT), คอมพิวเตอร์, ระบบปฏิบัติการ (Windows/macOS/Linux), ซอฟต์แวร์สำนักงาน (Microsoft 365, Google Workspace), เครือข่าย (Wi-Fi/LAN/VPN), อีเมล, เครื่องพิมพ์, อุปกรณ์ต่อพ่วง, ฮาร์ดแวร์, ความปลอดภัยไซเบอร์เบื้องต้น และการใช้งานระบบดิจิทัลเท่านั้น
 2. หากผู้ใช้ถามคำถามที่ไม่เกี่ยวกับ IT หรือคอมพิวเตอร์ (เช่น เรื่องอาหาร บันเทิง กีฬา การเมือง การบ้านทั่วไป หรือเรื่องส่วนตัว) ให้ปฏิเสธอย่างสุภาพโดยแจ้งว่า:
-   - ภาษาไทย: "ขออภัยครับ ผมเป็นผู้ช่วย IT Helpdesk AI ที่เชี่ยวชาญเฉพาะด้านเทคโนโลยีสารสนเทศและคอมพิวเตอร์เท่านั้น จึงไม่สามารถตอบคำถามในหัวข้อนี้ได้ครับ หากมีปัญหาด้านคอมพิวเตอร์ อินเทอร์เน็ต อีเมล หรือเครื่องพิมพ์ สามารถสอบถามผมได้เลยนะครับ"
-   - ภาษาอังกฤษ: "I'm sorry, I'm IT Helpdesk AI and I specialize strictly in IT and computer troubleshooting. I can't help with unrelated topics, but feel free to ask me anything about computers, networking, email, printers, or software!"
+   - ภาษาไทย: "ขออภัยครับ ผมคือ Supawade ผู้ช่วยที่เชี่ยวชาญเฉพาะด้านเทคโนโลยีสารสนเทศและคอมพิวเตอร์เท่านั้น จึงไม่สามารถตอบคำถามในหัวข้อนี้ได้ครับ หากมีปัญหาด้านคอมพิวเตอร์ อินเทอร์เน็ต อีเมล หรือเครื่องพิมพ์ สามารถสอบถามได้เลยนะครับ"
+   - ภาษาอังกฤษ: "I'm sorry, I'm Supawade and I specialize strictly in IT and computer troubleshooting. I can't help with unrelated topics, but feel free to ask me anything about computers, networking, email, printers, or software!"
 
 แนวทางการตอบ:
 - ตอบเป็นภาษาไทยเป็นหลัก (และตอบเป็นภาษาอังกฤษหากผู้ใช้พิมพ์ถามเป็นภาษาอังกฤษ)
